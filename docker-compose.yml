@@ -1,0 +1,40 @@
+# Local PostgreSQL for development and tests only (never used for deploy).
+# Ports are bound to 127.0.0.1 and auth is "trust", so no password exists.
+name: finance-test-bezalel
+
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_DB: finance_dev
+      POSTGRES_HOST_AUTH_METHOD: trust
+    ports:
+      - "127.0.0.1:55432:5432"
+    volumes:
+      - db-dev-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d finance_dev"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  db-test:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_DB: finance_test
+      POSTGRES_HOST_AUTH_METHOD: trust
+    ports:
+      - "127.0.0.1:55433:5432"
+    # Test data lives in memory: nothing survives a restart.
+    tmpfs:
+      - /var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d finance_test"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+volumes:
+  db-dev-data:

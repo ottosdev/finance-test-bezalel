@@ -1,0 +1,27 @@
+CAUGHT  | EV-01 | valor que não existe | http 200, marcada ["Casal"], 5 linhas, mensagem nenhuma
+CAUGHT  | EV-02 | maiúsculas | http 200, marcada ["Casal"], 5 linhas, mensagem nenhuma
+CAUGHT  | EV-03 | parâmetro vazio | http 200, marcada ["Casal"], 5 linhas, mensagem nenhuma
+CAUGHT  | EV-04 | casal explícito | http 200, marcada ["Casal"], 5 linhas, mensagem nenhuma
+CAUGHT  | EV-05 | parâmetro repetido | http 200, marcada ["Casal"], 5 linhas, mensagem nenhuma
+CAUGHT  | EV-06 | espaço no fim | http 200, marcada ["Casal"], 5 linhas, mensagem nenhuma
+CAUGHT  | EV-07 | texto de injeção | http 200, marcada ["Casal"], 5 linhas, mensagem nenhuma
+CAUGHT  | EV-08 | valor de 5000 caracteres | http 200, marcada ["Casal"], 5 linhas, mensagem nenhuma
+CAUGHT  | EV-09 | parâmetros de outros filtros ignorados | marcada ["Otto"], linhas ["Padaria","Salário Otto"], botões ["Otto","Luana","Casal"]
+CAUGHT  | EV-10 | /?visao=otto | http 307 → /lancamentos/2026-11; marcada ["Casal"], 5 linhas
+CAUGHT  | EV-11 | Casal = Otto + Luana, sem linhas da outra pessoa | Otto ["Padaria","Salário Otto"]; Luana ["Mercado da semana","Farmácia","Salário Luana"]; Casal 5
+CAUGHT  | EV-12 | mesma linha em Luana e em Casal | ["27/11/2026","Despesa","Mercado da semana","Alimentação","Luana","R$ 1.234,56"] / ["27/11/2026","Despesa","Mercado da semana","Alimentação","Luana","R$ 1.234,56"]
+CAUGHT  | EV-13 | bordas do mês, novembro na visão Otto | ["Fim de novembro","Padaria","Salário Otto","Início de novembro"]
+CAUGHT  | EV-14 | bordas do mês, outubro na visão Otto | ["Fim de outubro","Aluguel"]
+CAUGHT  | EV-15 | descrição com 'Otto', responsável Luana | Luana tem: true; Otto tem: false
+CAUGHT  | EV-16 | dezembro na visão Luana (vazia) | http 200, 0 linhas, marcada ["Luana"]
+CAUGHT  | EV-17 | Voltar do formulário em Luana | /lancamentos/2026-11?visao=luana
+CAUGHT  | EV-18 | Voltar com visao=joao e repetida | /lancamentos/2026-11 / /lancamentos/2026-11
+CAUGHT  | EV-19 | AC-11 e recarregar | antes: ["Casal","Cinema","Cinema","Despesa registrada.","http://127.0.0.1:3160/lancamentos/2026-11?registrado=222"]; depois: ["Casal","Cinema","Cinema","Despesa registrada.",6]
+CAUGHT  | EV-20 | trocar de visão depois de registrar e voltar | Otto: ["Otto",null,null,2]; Casal: ["Casal",null,null,6]
+CAUGHT  | EV-21 | voltar do navegador depois de duas trocas | http://127.0.0.1:3160/lancamentos/2026-10
+CAUGHT  | EV-22 | cliques rápidos | ["Otto",["Padaria","Salário Otto"],"http://127.0.0.1:3160/lancamentos/2026-11?visao=otto"]
+CAUGHT  | EV-23 | erro de validação e depois gravar, em Luana | [true,"Luana",["Cinema","Mercado da semana","Farmácia","Salário Luana"],"Despesa registrada.","Cinema"]
+CAUGHT  | EV-24 | recarregar o formulário no meio e gravar em outubro | ["/lancamentos/2026-10?visao=otto&registrado=236","Otto",["Livro","Aluguel"],"Despesa registrada.","Livro"]
+CAUGHT  | EV-25 | receita com visao=joao no endereço do formulário | ["/lancamentos/2026-11?registrado=243","Casal","Freela","Receita registrada.","Freela"]
+CAUGHT  | EV-26 | AC-15 na tela | ["/lancamentos/2026-10?registrado=250","Casal",["Presente","Aluguel"],"Despesa registrada.","Presente"]
+CAUGHT  | EV-27 | banco depois de EV-26 | ["Aluguel/otto","Salário Otto/otto","Salário Luana/luana","Padaria/otto","Farmácia/luana","Mercado da semana/luana","Presente/luana"]

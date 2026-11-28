@@ -1,0 +1,16 @@
+CAUGHT  | same again | first=saved second=duplicate rows=1
+CAUGHT  | 'padaria ' lower + trailing space | first=saved second=duplicate rows=1
+CAUGHT  | '  PADARIA' upper + leading spaces | first=saved second=duplicate rows=1
+CAUGHT  | 'Padaria Central' | first=saved second=saved rows=2
+CAUGHT  | responsible luana | first=saved second=saved rows=2
+CAUGHT  | other amount 50,01 | first=saved second=saved rows=2
+CAUGHT  | same, different category and payment (not in RL-12 keys) | first=saved second=duplicate rows=1
+CAUGHT  | same values as income (type not in RL-12 keys) | first=saved second=duplicate rows=1
+CAUGHT  | confirm after question (AC-27) | q=duplicate confirm=saved rows=2
+CAUGHT  | confirmDuplicate:'true' (string) does not bypass | status=duplicate rows=1
+CAUGHT  | existing registered 119s ago | status=duplicate rows=1
+CAUGHT  | existing registered 121s ago | status=saved rows=2
+ESCAPED | 2 identical requests in parallel | statuses=saved,saved rows=2
+ESCAPED | 5 identical requests in parallel | statuses=saved,duplicate,duplicate,saved,duplicate rows=2
+OBSERVED | type 'transfer' | http=500 status=null rows=0 raw=0:{"a":"$@1","q":"","i":false,"b":"z3gauAHlSjD4iUhQiuRJm"} 1:E{"digest":"770874642"} 
+OBSERVED | list 0001-01 | save=saved http=200 hasRow=true title=Janeiro de 1

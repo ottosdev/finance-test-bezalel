@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Protótipo 0006 · Filtrar a lista do mês pela visão Otto, Luana ou Casal</title>
+<!--
+  Protótipo da demanda 0006-filter-person-view (spec v2, aprovada em 2026-11-28).
+  Arquivo único, sem build, sem rede, dados fictícios (os dados dos critérios de aceite da spec).
+  O script só troca estados e desenha a lista a partir de dados fixos: não há regra de produto.
+  Visual igual ao da lista atual (bezalel/work/0001-register-transaction/prototype/index.html e src/app/globals.css):
+  minimalista, preto e laranja (context.md, "Layout e design").
+  Marcas: sublinhado pontilhado cinza / etiqueta "confirmed · P N" = sugestão confirmada pelo usuário em 2026-11-28 (pergunta N do protótipo; request.md, "Mensagens posteriores").
+  Nenhuma sugestão em aberto.
+  Onde a visão fica guardada (endereço, armazenamento) é assunto do plano: a barra de endereço mostra só o caminho.
+-->
+<style>
+  :root {
+    --bg: #0b0b0b; --panel: #151515; --line: #2a2a2a; --text: #f2f2f2;
+    --muted: #9a9a9a; --orange: #ff6a00; --orange-soft: rgba(255,106,0,.12); --error: #ff8a3d;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text);
+         font: 15px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  header.doc { padding: 24px 32px; border-bottom: 1px solid var(--line); }
+  header.doc h1 { margin: 0 0 6px; font-size: 18px; font-weight: 600; }
+  header.doc p { margin: 4px 0; color: var(--muted); font-size: 13px; }
+  header.doc button { margin-top: 8px; }
+  main { padding: 24px 32px 64px; display: grid; gap: 40px; }
+  section.screen { border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+  .screen-head { display: flex; flex-wrap: wrap; align-items: center; gap: 12px;
+                 padding: 12px 16px; background: #111; border-bottom: 1px solid var(--line); }
+  .screen-head h2 { margin: 0; font-size: 14px; font-weight: 600; letter-spacing: .02em; text-transform: uppercase; color: var(--muted); }
+  .states { display: flex; flex-wrap: wrap; gap: 6px; }
+  .states button { background: transparent; color: var(--muted); border: 1px solid var(--line);
+                   border-radius: 999px; padding: 4px 10px; font-size: 12px; cursor: pointer; }
+  .states button.on { color: #000; background: var(--orange); border-color: var(--orange); }
+  .caption { padding: 10px 16px; font-size: 12px; color: var(--muted); border-top: 1px solid var(--line); background: #0f0f0f; }
+  .caption b { color: var(--text); font-weight: 600; }
+  .caption p { margin: 3px 0; }
+  .stage { padding: 28px; display: flex; justify-content: center; }
+  .app { width: 100%; max-width: 760px; }
+
+  /* barra de endereço fictícia (só o caminho) */
+  .addr { font: 12px ui-monospace, SFMono-Regular, Menlo, monospace; color: var(--muted);
+          background: #0d0d0d; border: 1px solid var(--line); border-radius: 6px; padding: 6px 10px; margin-bottom: 8px; }
+  .before { font-size: 12px; color: var(--muted); margin-bottom: 18px; font-style: italic; }
+
+  /* aparência do app */
+  .btn { font: inherit; border-radius: 6px; padding: 9px 16px; cursor: pointer; border: 1px solid var(--orange); }
+  .btn.primary { background: var(--orange); color: #000; font-weight: 600; }
+  .btn.ghost { background: transparent; color: var(--orange); }
+  .toolbar { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  .banner { border-left: 3px solid var(--orange); background: var(--orange-soft); padding: 10px 14px; border-radius: 4px; margin-bottom: 18px; }
+  .list-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; gap: 12px; flex-wrap: wrap; }
+  .list-head h3 { margin: 0; font-size: 20px; font-weight: 600; }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 8px 8px 0; }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  th { text-align: left; font-weight: 500; color: var(--muted); font-size: 12px; padding: 8px 10px; border-bottom: 1px solid var(--line); }
+  td { padding: 10px; border-bottom: 1px solid var(--line); }
+  td.num, th.num { text-align: right; white-space: nowrap; }
+  tr.new td { background: rgba(255,106,0,.05); }
+
+  /* escolha de visão: controle segmentado (confirmed · P1, 2026-11-28) */
+  .views-row { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; }
+  .seg { display: inline-flex; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; }
+  .seg button { font: inherit; font-size: 14px; background: transparent; color: var(--muted); border: none;
+                border-right: 1px solid var(--line); padding: 7px 16px; cursor: pointer; }
+  .seg button:last-child { border-right: none; }
+  .seg button[aria-pressed="true"] { background: var(--orange); color: #000; font-weight: 600; }
+
+  /* marcas */
+  .sg { text-decoration: underline dotted var(--muted); text-underline-offset: 3px; }
+  .tag { display: inline-block; font-size: 10px; letter-spacing: .04em; border-radius: 4px; padding: 0 4px; margin-left: 6px; vertical-align: middle; }
+  .tag.ok-t { color: var(--muted); border: 1px solid var(--line); }
+  body.hide-marks .sg { text-decoration: none; }
+  body.hide-marks .tag { display: none; }
+</style>
+</head>
+<body>
+
+<header class="doc">
+  <h1>0006 · Filtrar a lista do mês pela visão Otto, Luana ou Casal · protótipo</h1>
+  <p>Spec v2 (aprovada em 2026-11-28). Dados fictícios: os dados dos critérios de aceite da spec; "hoje" = 28/11/2026 no horário de Brasília.</p>
+  <p>Textos das visões e mensagens de sucesso copiados literalmente de "Mensagens e textos" da spec: "Otto", "Luana", "Casal", "Despesa registrada.", "Receita registrada.".
+     Título do mês, "Nova despesa", "Nova receita" e colunas: iguais à lista atual (status.md, "O que existe").</p>
+  <p>Os formulários de nova despesa e nova receita não mudam (spec, "Telas") e não são desenhados; a tela 2 mostra a lista logo depois de gravar.</p>
+  <p>Texto com <span class="sg">sublinhado pontilhado cinza</span> ou <span class="tag ok-t">confirmed · P N</span>: sugestão confirmada pelo usuário em 2026-11-28 (pergunta N). Nenhuma sugestão em aberto.
+     Confirmado: controle segmentado (P1), ordem "Otto", "Luana", "Casal" (P2), abaixo do título e dos botões, acima da tabela, à esquerda (P3), sem rótulo antes da escolha (P4), mensagem e destaque somem ao trocar de visão (P5). Sem aviso extra ao passar para "Casal".
+     Em qualquer estado, clicar em "Otto", "Luana" ou "Casal" troca a visão no desenho (AC-06).</p>
+  <button class="btn ghost" id="toggle-marks" type="button">Ocultar marcas</button>
+</header>
+
+<main>
+
+  <!-- 1. Lista do mês -->
+  <section class="screen" id="s-lista">
+    <div class="screen-head"><h2>1 · Lista do mês</h2><div class="states" data-for="lista"></div></div>
+    <div class="stage"><div class="app" id="v-lista"></div></div>
+    <div class="caption" id="c-lista"></div>
+  </section>
+
+  <!-- 2. Lista do mês depois de registrar -->
+  <section class="screen" id="s-registrar">
+    <div class="screen-head"><h2>2 · Lista do mês depois de registrar</h2><div class="states" data-for="registrar"></div></div>
+    <div class="stage"><div class="app" id="v-registrar"></div></div>
+    <div class="caption" id="c-registrar"></div>
+  </section>
+
+</main>
+
+<script>
+  // Dados fictícios: tabela "Dados usados nos critérios" da spec, mais os lançamentos gravados nos AC-10 a AC-15.
+  // reg = momento do registro, só para a ordem da decisão 0007.
+  var BASE = [
+    { id: 1, date: "2026-10-10", reg: "2026-10-10T09:00", type: "Despesa", desc: "Aluguel",           cat: "Moradia",     resp: "Otto",  val: "R$ 2.500,00" },
+    { id: 2, date: "2026-11-05", reg: "2026-11-05T08:00", type: "Receita", desc: "Salário Otto",      cat: "Salário",     resp: "Otto",  val: "R$ 8.000,00" },
+    { id: 3, date: "2026-11-05", reg: "2026-11-05T08:05", type: "Receita", desc: "Salário Luana",     cat: "Salário",     resp: "Luana", val: "R$ 7.500,00" },
+    { id: 4, date: "2026-11-20", reg: "2026-11-20T10:30", type: "Despesa", desc: "Padaria",           cat: "Alimentação", resp: "Otto",  val: "R$ 50,00" },
+    { id: 5, date: "2026-11-27", reg: "2026-11-27T09:00", type: "Despesa", desc: "Farmácia",          cat: "Saúde",       resp: "Luana", val: "R$ 89,90" },
+    { id: 6, date: "2026-11-27", reg: "2026-11-27T11:00", type: "Despesa", desc: "Mercado da semana", cat: "Alimentação", resp: "Luana", val: "R$ 1.234,56" }
+  ];
+  var NEW = {
+    cinema:   { id: 7, date: "2026-11-28", reg: "2026-11-28T10:00", type: "Despesa", desc: "Cinema",   cat: "Lazer",   resp: "Luana", val: "R$ 60,00" },
+    freela:   { id: 8, date: "2026-11-28", reg: "2026-11-28T10:00", type: "Receita", desc: "Freela",   cat: "Salário", resp: "Otto",  val: "R$ 1.000,00" },
+    livro:    { id: 9, date: "2026-10-15", reg: "2026-11-28T10:00", type: "Despesa", desc: "Livro",    cat: "Lazer",   resp: "Otto",  val: "R$ 40,00" },
+    presente: { id: 10, date: "2026-10-15", reg: "2026-11-28T10:00", type: "Despesa", desc: "Presente", cat: "Lazer",  resp: "Luana", val: "R$ 120,00" }
+  };
+  var MONTHS = { "2026-10": "Outubro de 2026", "2026-11": "Novembro de 2026" };
+  var VIEWS = ["Otto", "Luana", "Casal"]; // ordem: confirmed · P2 (2026-11-28)
+
+  var STATES = {
+    lista: [
+      { key: "abrir", label: "Abrir a lista (Casal)", month: "2026-11", view: "Casal", addr: "/lancamentos/2026-11",
+        before: "Nenhuma visão escolhida ainda.",
+        cap: "<b>AC-09, AC-03, AC-07.</b> Sem escolha feita, a lista abre em \"Casal\", marcada, com os 5 lançamentos de novembro na ordem da decisão 0007. Só as três visões; nenhum outro filtro e nenhum total." },
+      { key: "otto", label: "Visão Otto", month: "2026-11", view: "Otto", addr: "/lancamentos/2026-11",
+        before: "O usuário escolheu \"Otto\".",
+        cap: "<b>AC-01, AC-06.</b> Só os 2 lançamentos com responsável Otto: \"Padaria\" e \"Salário Otto\". A visão escolhida fica marcada." },
+      { key: "luana", label: "Visão Luana", month: "2026-11", view: "Luana", addr: "/lancamentos/2026-11",
+        before: "O usuário escolheu \"Luana\".",
+        cap: "<b>AC-02, AC-04.</b> Só os 3 lançamentos com responsável Luana. A linha \"Mercado da semana\" tem as mesmas colunas e valores da visão \"Casal\"." },
+      { key: "otto-out", label: "Outubro, visão Otto", month: "2026-10", view: "Otto", addr: "/lancamentos/2026-10",
+        before: "Visão \"Otto\"; lista de outubro de 2026.",
+        cap: "<b>AC-05.</b> A visão não mistura meses: em outubro, na visão \"Otto\", \"Aluguel\" é o único lançamento; em novembro ele não aparece." },
+      { key: "vazia", label: "Visão vazia (Luana, outubro)", month: "2026-10", view: "Luana", addr: "/lancamentos/2026-10",
+        before: "Visão \"Luana\"; lista de outubro de 2026.",
+        cap: "<b>AC-08.</b> Nenhuma linha: só o cabeçalho da tabela, sem texto. A escolha de visão continua na tela, com \"Luana\" marcada." },
+      { key: "recarregar", label: "Recarregar (Otto)", month: "2026-11", view: "Otto", addr: "/lancamentos/2026-11",
+        before: "Visão \"Otto\" escolhida; o usuário recarregou a página.",
+        cap: "<b>AC-13</b> (primeira parte). Depois de recarregar, a lista continua na visão \"Otto\", com os 2 lançamentos do AC-01." },
+      { key: "reabrir", label: "Abrir o app de novo por /", month: "2026-11", view: "Casal", addr: "/",
+        before: "Antes a visão era \"Otto\"; o usuário abriu o app de novo pelo endereço inicial.",
+        cap: "<b>AC-14.</b> Abrir o app de novo por <code>/</code> volta a \"Casal\", com os 5 lançamentos do AC-03." }
+    ],
+    registrar: [
+      { key: "cinema-dentro", label: "Cinema na visão Luana", month: "2026-11", view: "Luana", addr: "/lancamentos/2026-11",
+        add: "cinema", saved: "cinema", msg: "Despesa registrada.",
+        before: "Visão \"Luana\"; o usuário gravou a despesa \"Cinema\" (28/11/2026, Lazer, Luana, R$ 60,00).",
+        cap: "<b>AC-10.</b> Responsável dentro da visão: a lista volta na visão \"Luana\", com 4 lançamentos e \"Cinema\" no topo, destacada junto da mensagem (destaque igual ao da lista atual)." },
+      { key: "cinema-fora", label: "Cinema na visão Otto → Casal", month: "2026-11", view: "Casal", addr: "/lancamentos/2026-11",
+        add: "cinema", saved: "cinema", msg: "Despesa registrada.",
+        before: "Visão \"Otto\"; o usuário gravou a despesa \"Cinema\" (28/11/2026, Lazer, Luana, R$ 60,00).",
+        cap: "<b>AC-11.</b> Responsável fora da visão: a lista volta em \"Casal\", marcada, com 6 lançamentos e \"Cinema\" no topo, destacada junto de \"Despesa registrada.\". Nenhum texto explica a troca: a spec não tem esse texto, e o usuário confirmou que não quer aviso extra (2026-11-28)." },
+      { key: "freela", label: "Freela na visão Luana → Casal", month: "2026-11", view: "Casal", addr: "/lancamentos/2026-11",
+        add: "freela", saved: "freela", msg: "Receita registrada.",
+        before: "Visão \"Luana\"; o usuário gravou a receita \"Freela\" (28/11/2026, Salário, Otto, R$ 1.000,00).",
+        cap: "<b>AC-12.</b> O sentido contrário: a lista volta em \"Casal\", marcada, com \"Freela\" no topo, destacada junto de \"Receita registrada.\"." },
+      { key: "livro", label: "Livro em outubro, visão Otto", month: "2026-10", view: "Otto", addr: "/lancamentos/2026-10",
+        add: "livro", saved: "livro", msg: "Despesa registrada.",
+        before: "Visão \"Otto\" na lista de novembro; o usuário gravou a despesa \"Livro\" (15/10/2026, Lazer, Otto, R$ 40,00).",
+        cap: "<b>AC-13</b> (segunda parte). A lista volta em outubro de 2026, ainda na visão \"Otto\", com \"Livro\" e \"Aluguel\"." },
+      { key: "presente", label: "Presente em outubro, visão Otto → Casal", month: "2026-10", view: "Casal", addr: "/lancamentos/2026-10",
+        add: "presente", saved: "presente", msg: "Despesa registrada.",
+        before: "Visão \"Otto\" na lista de novembro; o usuário gravou a despesa \"Presente\" (15/10/2026, Lazer, Luana, R$ 120,00).",
+        cap: "<b>AC-15.</b> Fora da visão e em outro mês: a lista volta em outubro de 2026, na visão \"Casal\", com \"Presente\" destacado junto de \"Despesa registrada.\"." }
+    ]
+  };
+
+  function fmtDate(iso) { var p = iso.split("-"); return p[2] + "/" + p[1] + "/" + p[0]; }
+  function esc(s) { return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;"); }
+
+  // Só para desenhar: escolhe as linhas do mês e da visão e põe na ordem da decisão 0007.
+  function rowsFor(month, view, extra) {
+    var all = BASE.slice(); if (extra) all.push(NEW[extra]);
+    return all.filter(function (r) {
+      return r.date.slice(0, 7) === month && (view === "Casal" || r.resp === view);
+    }).sort(function (a, b) {
+      if (a.date !== b.date) return a.date < b.date ? 1 : -1;
+      return a.reg < b.reg ? 1 : -1;
+    });
+  }
+
+  function draw(screen, st, view, showSaved) {
+    var savedId = showSaved && st.saved ? NEW[st.saved].id : null;
+    var rows = rowsFor(st.month, view, st.add);
+    var h = "";
+    h += '<div class="addr">' + esc(st.addr) + '</div>';
+    h += '<div class="before">' + esc(st.before) + '</div>';
+    if (savedId) h += '<div class="banner" role="status">' + esc(st.msg) + '</div>';
+    h += '<div class="list-head"><h3>' + esc(MONTHS[st.month]) + '</h3>' +
+         '<div class="toolbar"><button class="btn primary" type="button">Nova despesa</button>' +
+         '<button class="btn ghost" type="button">Nova receita</button></div></div>';
+    h += '<div class="views-row"><div class="seg" role="group">';
+    VIEWS.forEach(function (v) {
+      h += '<button type="button" data-view="' + v + '" aria-pressed="' + (v === view) + '">' + v + '</button>';
+    });
+    h += '</div><span class="tag ok-t">confirmed · P1 P2 P3 P4</span></div>';
+    h += '<div class="card"><table><thead><tr><th>Data</th><th>Tipo</th><th>Descrição</th><th>Categoria</th><th>Responsável</th><th class="num">Valor</th></tr></thead><tbody>';
+    rows.forEach(function (r) {
+      h += '<tr' + (r.id === savedId ? ' class="new"' : '') + '><td>' + fmtDate(r.date) + '</td><td>' + r.type + '</td><td>' + esc(r.desc) +
+           '</td><td>' + esc(r.cat) + '</td><td>' + r.resp + '</td><td class="num">' + r.val + '</td></tr>';
+    });
+    h += '</tbody></table></div>';
+    var el = document.getElementById("v-" + screen);
+    el.innerHTML = h;
+    el.querySelectorAll(".seg button").forEach(function (b) {
+      b.addEventListener("click", function () {
+        // Trocar de visão depois de registrar tira a mensagem e o destaque: confirmed · P5 (2026-11-28).
+        draw(screen, st, b.getAttribute("data-view"), false);
+        var c = document.getElementById("c-" + screen);
+        c.innerHTML = '<p>' + st.cap + '</p><p><b>AC-06.</b> Visão trocada para "' + esc(b.getAttribute("data-view")) +
+          '" sem registrar nem sair da lista.' + (st.saved ? ' <span class="sg">Mensagem e destaque somem ao trocar de visão</span><span class="tag ok-t">confirmed · P5</span>' : '') + '</p>';
+      });
+    });
+  }
+
+  function setup(screen) {
+    var box = document.querySelector('.states[data-for="' + screen + '"]');
+    STATES[screen].forEach(function (st, i) {
+      var b = document.createElement("button");
+      b.type = "button"; b.textContent = st.label;
+      b.addEventListener("click", function () {
+        box.querySelectorAll("button").forEach(function (x) { x.classList.remove("on"); });
+        b.classList.add("on");
+        draw(screen, st, st.view, true);
+        document.getElementById("c-" + screen).innerHTML = '<p>' + st.cap + '</p>';
+      });
+      box.appendChild(b);
+      if (i === 0) b.click();
+    });
+  }
+
+  setup("lista");
+  setup("registrar");
+
+  document.getElementById("toggle-marks").addEventListener("click", function () {
+    var hidden = document.body.classList.toggle("hide-marks");
+    this.textContent = hidden ? "Mostrar marcas" : "Ocultar marcas";
+  });
+</script>
+</body>
+</html>

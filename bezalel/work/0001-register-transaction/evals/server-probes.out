@@ -1,0 +1,80 @@
+CAUGHT  | amount empty | http=200 status=invalid saved=0 amount="Informe o valor."
+CAUGHT  | amount missing key | http=200 status=invalid saved=0 amount="Informe o valor."
+CAUGHT  | amount 0,00 | http=200 status=invalid saved=0 amount="O valor deve ser maior que zero."
+CAUGHT  | amount -10,00 | http=200 status=invalid saved=0 amount="O valor deve ser maior que zero."
+CAUGHT  | amount -0,01 | http=200 status=invalid saved=0 amount="O valor deve ser maior que zero."
+CAUGHT  | amount -1.000.000,01 | http=200 status=invalid saved=0 amount="O valor deve ser maior que zero."
+CAUGHT  | amount 0,01 | status=saved saved=1 row={"a":1,"d":"2026-11-28","desc":"Padaria eval","dl":12,"pm":"pix","nl":0}
+CAUGHT  | amount 10,555 | http=200 status=invalid saved=0 amount="Use no máximo duas casas decimais."
+CAUGHT  | amount 0,001 | http=200 status=invalid saved=0 amount="Use no máximo duas casas decimais."
+CAUGHT  | amount 1.000.000,00 | status=saved saved=1 row={"a":100000000,"d":"2026-11-28","desc":"Padaria eval","dl":12,"pm":"pix","nl":0}
+CAUGHT  | amount 1.000.000,01 | http=200 status=invalid saved=0 amount="Valor acima do permitido. Confira o número digitado."
+CAUGHT  | amount 1000000,01 | http=200 status=invalid saved=0 amount="Valor acima do permitido. Confira o número digitado."
+CAUGHT  | amount 99999999999999999999,00 | http=200 status=invalid saved=0 amount="Valor acima do permitido. Confira o número digitado."
+CAUGHT  | amount 1234,56 | status=saved saved=1 row={"a":123456,"d":"2026-11-28","desc":"Padaria eval","dl":12,"pm":"pix","nl":0}
+CAUGHT  | amount 1.234,56 | status=saved saved=1 row={"a":123456,"d":"2026-11-28","desc":"Padaria eval","dl":12,"pm":"pix","nl":0}
+CAUGHT  | amount abc | http=200 status=invalid saved=0 amount="Informe o valor."
+CAUGHT  | amount 12a | http=200 status=invalid saved=0 amount="Informe o valor."
+CAUGHT  | amount 1234.56 | http=200 status=invalid saved=0 amount="Informe o valor."
+CAUGHT  | amount 1.23,45 | http=200 status=invalid saved=0 amount="Informe o valor."
+CAUGHT  | amount 1,234,56 | http=200 status=invalid saved=0 amount="Informe o valor."
+CAUGHT  | amount R$ 10,00 | http=200 status=invalid saved=0 amount="Informe o valor."
+CAUGHT  | amount 1e3 | http=200 status=invalid saved=0 amount="Informe o valor."
+CAUGHT  | amount number 10 | http=200 status=invalid saved=0 amount="Informe o valor."
+CAUGHT  | amount spaces | http=200 status=invalid saved=0 amount="Informe o valor."
+CAUGHT  | date empty | http=200 status=invalid saved=0 date="Informe a data."
+CAUGHT  | date missing key | http=200 status=invalid saved=0 date="Informe a data."
+CAUGHT  | date 31/02/2026 | http=200 status=invalid saved=0 date="Data inválida."
+CAUGHT  | date 29/02/2025 | http=200 status=invalid saved=0 date="Data inválida."
+CAUGHT  | date 29/02/2024 (leap) | status=saved saved=1 row={"a":5000,"d":"2024-02-29","desc":"Padaria eval","dl":12,"pm":"pix","nl":0}
+CAUGHT  | date 00/01/2026 | http=200 status=invalid saved=0 date="Data inválida."
+CAUGHT  | date 15/13/2026 | http=200 status=invalid saved=0 date="Data inválida."
+CAUGHT  | date 2026-11-27 | http=200 status=invalid saved=0 date="Data inválida."
+CAUGHT  | date 1/1/2026 | http=200 status=invalid saved=0 date="Data inválida."
+CAUGHT  | date 27-11-2026 | http=200 status=invalid saved=0 date="Data inválida."
+CAUGHT  | date 01/01/0000 | http=200 status=invalid saved=0 date="Data inválida."
+CAUGHT  | date number | http=200 status=invalid saved=0 date="Data inválida."
+CAUGHT  | date today+30 | status=saved saved=1 row={"a":5000,"d":"2026-12-28","desc":"Padaria eval","dl":12,"pm":"pix","nl":0}
+CAUGHT  | date today+31 | http=200 status=invalid saved=0 date="A data não pode passar de 30 dias a partir de hoje."
+CAUGHT  | date 31/12/9999 | http=200 status=invalid saved=0 date="A data não pode passar de 30 dias a partir de hoje."
+CAUGHT  | date 15/03/2010 income | status=saved saved=1 row={"a":5000,"d":"2010-03-15","desc":"Padaria eval","dl":12,"pm":null,"nl":0}
+CAUGHT  | date 01/01/0001 (past, no limit) | status=saved saved=1 row={"a":5000,"d":"0001-01-01","desc":"Padaria eval","dl":12,"pm":"pix","nl":0}
+CAUGHT  | desc ab | http=200 status=invalid saved=0 description="A descrição deve ter pelo menos 3 caracteres."
+CAUGHT  | desc 3 spaces | http=200 status=invalid saved=0 description="A descrição deve ter pelo menos 3 caracteres."
+CAUGHT  | desc '  ab  ' | http=200 status=invalid saved=0 description="A descrição deve ter pelo menos 3 caracteres."
+CAUGHT  | desc empty | http=200 status=invalid saved=0 description="A descrição deve ter pelo menos 3 caracteres."
+CAUGHT  | desc number | http=200 status=invalid saved=0 description="A descrição deve ter pelo menos 3 caracteres."
+CAUGHT  | desc abc | status=saved saved=1 row={"a":5000,"d":"2026-11-28","desc":"abc","dl":3,"pm":"pix","nl":0}
+CAUGHT  | desc 120 | status=saved saved=1 row={"a":5000,"d":"2026-11-28","desc":"aaaaaaaaaaaaaaaaaaaa","dl":120,"pm":"pix","nl":0}
+CAUGHT  | desc 121 | http=200 status=invalid saved=0 description="A descrição deve ter no máximo 120 caracteres."
+CAUGHT  | desc 1+120+1 spaces | status=saved saved=1 row={"a":5000,"d":"2026-11-28","desc":"bbbbbbbbbbbbbbbbbbbb","dl":120,"pm":"pix","nl":0}
+CAUGHT  | desc ' Padaria ' | status=saved saved=1 row={"a":5000,"d":"2026-11-28","desc":"Padaria","dl":7,"pm":"pix","nl":0}
+CAUGHT  | desc middle spaces | status=saved saved=1 row={"a":5000,"d":"2026-11-28","desc":"Mercado  da semana","dl":18,"pm":"pix","nl":0}
+CAUGHT  | desc 120 emoji | status=saved saved=1 row={"a":5000,"d":"2026-11-28","desc":"😀😀😀😀😀😀😀😀😀😀","dl":120,"pm":"pix","nl":0}
+CAUGHT  | desc 121 emoji | http=200 status=invalid saved=0 description="A descrição deve ter no máximo 120 caracteres."
+CAUGHT  | category empty | http=200 status=invalid saved=0 categoryCode="Escolha uma categoria."
+CAUGHT  | category missing key | http=200 status=invalid saved=0 categoryCode="Escolha uma categoria."
+CAUGHT  | income + DES-ALI | http=200 status=invalid saved=0 categoryCode="Esta categoria não pode ser usada neste tipo de lançamento."
+CAUGHT  | expense + REC-SAL | http=200 status=invalid saved=0 categoryCode="Esta categoria não pode ser usada neste tipo de lançamento."
+CAUGHT  | category nonexistent | http=200 status=invalid saved=0 categoryCode="Esta categoria não pode ser usada neste tipo de lançamento."
+CAUGHT  | category lowercase des-ali | http=200 status=invalid saved=0 categoryCode="Esta categoria não pode ser usada neste tipo de lançamento."
+CAUGHT  | payment empty | http=200 status=invalid saved=0 paymentMethod="Escolha a forma de pagamento."
+CAUGHT  | payment missing key | http=200 status=invalid saved=0 paymentMethod="Escolha a forma de pagamento."
+CAUGHT  | payment credit_card | http=200 status=invalid saved=0 paymentMethod="Escolha a forma de pagamento."
+CAUGHT  | payment card | http=200 status=invalid saved=0 paymentMethod="Escolha a forma de pagamento."
+CAUGHT  | payment 'Pix' label | http=200 status=invalid saved=0 paymentMethod="Escolha a forma de pagamento."
+CAUGHT  | income + pix | status=saved saved=1 row={"a":5000,"d":"2026-11-28","desc":"Padaria eval","dl":12,"pm":null,"nl":0}
+CAUGHT  | income + credit_card | status=saved saved=1 row={"a":5000,"d":"2026-11-28","desc":"Padaria eval","dl":12,"pm":null,"nl":0}
+CAUGHT  | responsible empty | http=200 status=invalid saved=0 responsible="Escolha o responsável."
+CAUGHT  | responsible missing | http=200 status=invalid saved=0 responsible="Escolha o responsável."
+CAUGHT  | responsible 'Otto' | http=200 status=invalid saved=0 responsible="Escolha o responsável."
+CAUGHT  | responsible other | http=200 status=invalid saved=0 responsible="Escolha o responsável."
+CAUGHT  | responsible luana | status=saved saved=1 row={"a":5000,"d":"2026-11-28","desc":"Padaria eval","dl":12,"pm":"pix","nl":0}
+CAUGHT  | note 500 | status=saved saved=1 row={"a":5000,"d":"2026-11-28","desc":"Padaria eval","dl":12,"pm":"pix","nl":500}
+CAUGHT  | note 501 | http=200 status=invalid saved=0 note="A observação deve ter no máximo 500 caracteres."
+CAUGHT  | note 500 emoji | status=saved saved=1 row={"a":5000,"d":"2026-11-28","desc":"Padaria eval","dl":12,"pm":"pix","nl":500}
+CAUGHT  | note 501 emoji | http=200 status=invalid saved=0 note="A observação deve ter no máximo 500 caracteres."
+CAUGHT  | AC-26 0,00 + ab | status=invalid saved=0 fields={"amount":"O valor deve ser maior que zero.","description":"A descrição deve ter pelo menos 3 caracteres."}
+CAUGHT  | all empty at once | status=invalid saved=0 fields={"amount":"Informe o valor.","date":"Informe a data.","description":"A descrição deve ter pelo menos 3 caracteres.","categoryCode":"Escolha uma categoria.","responsible":"Escolha o responsável.","paymentMethod":"Escolha a forma de pagamento.","note":"A observação deve ter no máximo 500 caracteres."}
+
+78/78 as expected; today(Brasília)=2026-11-28

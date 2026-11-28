@@ -1,7 +1,7 @@
 ---
 module: categories
 name: Categorias
-updated: 2026-11-27
+updated: 2026-11-28
 ---
 
 # Categorias
@@ -11,7 +11,7 @@ Escolha os chunks pelo resumo abaixo e abra só os que precisar.
 
 ## Arquivos do módulo
 - prd.md: o que o módulo deve ser. (criado em uma etapa posterior)
-- status.md: o que o módulo é agora. (criado em uma etapa posterior)
+- status.md: o que o módulo é agora. (criado na 0001-register-transaction)
 
 ## Chunks
 

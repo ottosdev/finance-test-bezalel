@@ -1,0 +1,5 @@
+CAUGHT  | 2 identical in parallel | 10 tries: 1r/1s/1q 1r/1s/1q 1r/1s/1q 1r/1s/1q 1r/1s/1q 1r/1s/1q 1r/1s/1q 1r/1s/1q 1r/1s/1q 1r/1s/1q
+CAUGHT  | 5 identical in parallel | 10 tries: 1r/1s/4q 1r/1s/4q 1r/1s/4q 1r/1s/4q 1r/1s/4q 1r/1s/4q 1r/1s/4q 1r/1s/4q 1r/1s/4q 1r/1s/4q
+CAUGHT  | 5 in parallel, 'Padaria'/'  PADARIA'/'padaria ' | 10 tries: 1r/1s/4q 1r/1s/4q 1r/1s/4q 1r/1s/4q 1r/1s/4q 1r/1s/4q 1r/1s/4q 1r/1s/4q 1r/1s/4q 1r/1s/4q
+CAUGHT  | 2 in parallel, different responsible (not duplicates) | 10 tries: 2r/2s/0q 2r/2s/0q 2r/2s/0q 2r/2s/0q 2r/2s/0q 2r/2s/0q 2r/2s/0q 2r/2s/0q 2r/2s/0q 2r/2s/0q
+CAUGHT  | 2 confirmed in parallel after an existing one | 10 tries: 3r/saved,saved 3r/saved,saved 3r/saved,saved 3r/saved,saved 3r/saved,saved 3r/saved,saved 3r/saved,saved 3r/saved,saved 3r/saved,saved 3r/saved,saved

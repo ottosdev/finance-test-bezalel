@@ -1,0 +1,29 @@
+CAUGHT  | screen Valor {"amount":""} | msg="Informe o valor." rows=0
+CAUGHT  | screen Valor {"amount":"0,00"} | msg="O valor deve ser maior que zero." rows=0
+CAUGHT  | screen Valor {"amount":"-10,00"} | msg="O valor deve ser maior que zero." rows=0
+CAUGHT  | screen Valor {"amount":"10,555"} | msg="Use no máximo duas casas decimais." rows=0
+CAUGHT  | screen Valor {"amount":"1.000.000,01"} | msg="Valor acima do permitido. Confira o número digitado." rows=0
+CAUGHT  | screen Valor {"amount":"1234.56"} | msg="Informe o valor." rows=0
+CAUGHT  | screen Data {"date":""} | msg="Informe a data." rows=0
+CAUGHT  | screen Data {"date":"31/02/2026"} | msg="Data inválida." rows=0
+CAUGHT  | screen Data {"date":"2026-11-28"} | msg="Data inválida." rows=0
+CAUGHT  | screen Data {"date":"29/12/2026"} | msg="A data não pode passar de 30 dias a partir de hoje." rows=0
+CAUGHT  | screen Descrição {"description":"  ab  "} | msg="A descrição deve ter pelo menos 3 caracteres." rows=0
+CAUGHT  | screen Descrição {"description":"   "} | msg="A descrição deve ter pelo menos 3 caracteres." rows=0
+CAUGHT  | screen Descrição {"description":"xxxxxxxxxxxxxxxxxxxxxxxx | msg="A descrição deve ter no máximo 120 caracteres." rows=0
+CAUGHT  | screen Categoria {"category":null} | msg="Escolha uma categoria." rows=0
+CAUGHT  | screen Responsável {"responsible":null} | msg="Escolha o responsável." rows=0
+CAUGHT  | screen Forma de pagamento {"payment":null} | msg="Escolha a forma de pagamento." rows=0
+CAUGHT  | screen Observação (opcional) {"note":"ooooooooooooooooooooooooooooooo | msg="A observação deve ter no máximo 500 caracteres." rows=0
+CAUGHT  | AC-25 four messages, data kept, no dialog | msgs=["Informe o valor.","A descrição deve ter pelo menos 3 caracteres.","Escolha uma categoria.","Escolha o responsável."] kept=ab|28/11/2026|debit|teste dialogs=0
+CAUGHT  | typing letters in Valor | field="12,34"
+CAUGHT  | pasted '12a' in Valor | field="12a" msg="Informe o valor." rows=0
+CAUGHT  | income 15/03/2010 → list of março de 2010 | payField=0 options=Selecione/Salário/Renda extra/Rendimentos/Outras receitas url=/lancamentos/2010-03?registrado=111
+CAUGHT  | double click on Registrar | rows=1 url=/lancamentos/2026-11?registrado=112
+CAUGHT  | duplicate question, Voltar ao formulário | question=true keptDesc="  PADARIA" rows=1
+CAUGHT  | reload with the duplicate question open | rows=1 url=/lancamentos/nova-despesa
+CAUGHT  | Registrar mesmo assim | rows=2
+CAUGHT  | browser back after save, send the same again | backUrl=/lancamentos/nova-despesa formAfterBack="" question=1 rows=2
+CAUGHT  | default date with browser in Pacific/Kiritimati | date=28/11/2026 expected=28/11/2026
+CAUGHT  | default date with browser in Pacific/Pago_Pago | date=28/11/2026 expected=28/11/2026
+CAUGHT  | responsible empty; options | resp="" Selecione/Otto/Luana | Selecione/Dinheiro/Débito/Pix

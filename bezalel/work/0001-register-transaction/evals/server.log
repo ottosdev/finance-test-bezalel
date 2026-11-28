@@ -1,0 +1,11 @@
+▲ Next.js 16.4.6
+- Local:         http://127.0.0.1:3150
+- Network:       http://127.0.0.1:3150
+✓ Ready in 69ms
+✓ Running next.config.ts took 16ms
+⨯ TypeError: Unknown transaction type.
+    at o (.next-e2e/server/chunks/ssr/_1zahxy6e04v95._.js:2:1660)
+    at p (.next-e2e/server/chunks/ssr/_1zahxy6e04v95._.js:2:4571)
+    at async m (.next-e2e/server/chunks/ssr/[root-of-the-server]__0sv4qne1nwtj9._.js:1:11981) {
+  digest: '770874642'
+}

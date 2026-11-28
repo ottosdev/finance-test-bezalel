@@ -1,0 +1,361 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Protótipo 0001 · Registrar despesa ou receita</title>
+<!--
+  Protótipo da demanda 0001-register-transaction (spec v3, aprovada em 2026-11-27).
+  Revisado em 2026-11-27 com as respostas às perguntas 1 a 9 do protótipo
+  (request.md, "Mensagens posteriores", 2026-11-27; o registro diz "respostas do usuário simuladas pelo assistente").
+  Arquivo único, sem build, sem rede, dados fictícios.
+  O script só troca estados e desenha as telas a partir de dados fixos: não há validação nem regra de produto.
+  Marcas: sublinhado contínuo cinza = confirmed (cita o item da resposta); sublinhado pontilhado laranja = suggestion ainda em aberto.
+-->
+<style>
+  :root {
+    --bg: #0b0b0b; --panel: #151515; --line: #2a2a2a; --text: #f2f2f2;
+    --muted: #9a9a9a; --orange: #ff6a00; --orange-soft: rgba(255,106,0,.12); --error: #ff8a3d;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text);
+         font: 15px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  header.doc { padding: 24px 32px; border-bottom: 1px solid var(--line); }
+  header.doc h1 { margin: 0 0 6px; font-size: 18px; font-weight: 600; }
+  header.doc p { margin: 4px 0; color: var(--muted); font-size: 13px; }
+  header.doc button { margin-top: 8px; }
+  main { padding: 24px 32px 64px; display: grid; gap: 40px; }
+  section.screen { border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+  .screen-head { display: flex; flex-wrap: wrap; align-items: center; gap: 12px;
+                 padding: 12px 16px; background: #111; border-bottom: 1px solid var(--line); }
+  .screen-head h2 { margin: 0; font-size: 14px; font-weight: 600; letter-spacing: .02em; text-transform: uppercase; color: var(--muted); }
+  .states { display: flex; flex-wrap: wrap; gap: 6px; }
+  .states button { background: transparent; color: var(--muted); border: 1px solid var(--line);
+                   border-radius: 999px; padding: 4px 10px; font-size: 12px; cursor: pointer; }
+  .states button.on { color: #000; background: var(--orange); border-color: var(--orange); }
+  .caption { padding: 10px 16px; font-size: 12px; color: var(--muted); border-top: 1px solid var(--line); background: #0f0f0f; }
+  .caption b { color: var(--text); font-weight: 600; }
+  .stage { padding: 28px; display: flex; justify-content: center; }
+  .app { width: 100%; max-width: 760px; }
+
+  /* app look: minimalista, preto e laranja */
+  .btn { font: inherit; border-radius: 6px; padding: 9px 16px; cursor: pointer; border: 1px solid var(--orange); }
+  .btn.primary { background: var(--orange); color: #000; font-weight: 600; }
+  .btn.ghost { background: transparent; color: var(--orange); }
+  .btn.link { border: none; background: none; color: var(--muted); padding: 9px 4px; }
+  .toolbar { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 24px; }
+  .form-title { margin: 0 0 20px; font-size: 20px; font-weight: 600; }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px 20px; }
+  .full { grid-column: 1 / -1; }
+  label.lb { display: block; font-size: 13px; color: var(--muted); margin-bottom: 6px; }
+  .ctl { width: 100%; font: inherit; color: var(--text); background: #0d0d0d; border: 1px solid var(--line);
+         border-radius: 6px; padding: 9px 10px; }
+  .ctl:focus { outline: none; border-color: var(--orange); }
+  textarea.ctl { min-height: 80px; resize: vertical; }
+  .money { display: flex; align-items: stretch; }
+  .money span.cur { padding: 9px 10px; border: 1px solid var(--line); border-right: none; border-radius: 6px 0 0 6px; color: var(--muted); background: #0d0d0d; }
+  .money .ctl { border-radius: 0 6px 6px 0; }
+  .has-error .ctl, .has-error .money span.cur { border-color: var(--error); }
+  .err { margin-top: 6px; font-size: 13px; color: var(--error); }
+  .actions { margin-top: 24px; display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+  .dup { margin-top: 20px; border: 1px solid var(--orange); background: var(--orange-soft); border-radius: 8px; padding: 14px 16px; }
+  .dup p { margin: 0 0 12px; }
+  .banner { border-left: 3px solid var(--orange); background: var(--orange-soft); padding: 10px 14px; border-radius: 4px; margin-bottom: 18px; }
+  .list-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; gap: 12px; flex-wrap: wrap; }
+  .list-head h3 { margin: 0; font-size: 20px; font-weight: 600; }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  th { text-align: left; font-weight: 500; color: var(--muted); font-size: 12px; padding: 8px 10px; border-bottom: 1px solid var(--line); }
+  td { padding: 10px; border-bottom: 1px solid var(--line); }
+  td.num, th.num { text-align: right; white-space: nowrap; }
+  tr.new td { background: rgba(255,106,0,.05); }
+
+  /* marks */
+  .cf { text-decoration: underline solid #555; text-underline-offset: 3px; }
+  .sg { text-decoration: underline dotted var(--orange); text-underline-offset: 3px; }
+  .tag { display: inline-block; font-size: 10px; letter-spacing: .04em; border-radius: 4px; padding: 0 4px; margin-left: 6px; vertical-align: middle; }
+  .tag.cf-t { color: #8a8a8a; border: 1px solid #444; }
+  .tag.sg-t { color: var(--orange); border: 1px dashed var(--orange); }
+  body.hide-marks .cf, body.hide-marks .sg { text-decoration: none; }
+  body.hide-marks .tag { display: none; }
+</style>
+</head>
+<body>
+
+<header class="doc">
+  <h1>0001 · Registrar despesa ou receita com categoria e responsável · protótipo</h1>
+  <p>Spec v3 (aprovada em 2026-11-27). Dados fictícios; "hoje" = 27/11/2026 no horário de Brasília.</p>
+  <p>Mensagens de erro, sucesso e duplicado: copiadas literalmente de "Mensagens e textos" da spec.</p>
+  <p>Revisado em 2026-11-27 com as respostas às perguntas 1 a 9 (request.md, "Mensagens posteriores", 2026-11-27).
+     Texto com <span class="cf">sublinhado cinza</span> ou <span class="tag cf-t">confirmed · item N</span>: confirmado pelo item N dessa resposta.
+     Texto com <span class="sg">sublinhado pontilhado laranja</span> ou <span class="tag sg-t">suggestion</span>: ainda é sugestão, em aberto.</p>
+  <button class="btn ghost" id="toggle-marks" type="button">Ocultar marcas</button>
+</header>
+
+<main>
+
+  <!-- 1. Entrada -->
+  <section class="screen" id="s-entrada">
+    <div class="screen-head"><h2>1 · Entrada</h2><div class="states" data-for="entrada"></div></div>
+    <div class="stage"><div class="app" id="v-entrada"></div></div>
+    <div class="caption" id="c-entrada"></div>
+  </section>
+
+  <!-- 2. Formulário de nova despesa -->
+  <section class="screen" id="s-despesa">
+    <div class="screen-head"><h2>2 · Formulário de nova despesa</h2><div class="states" data-for="despesa"></div></div>
+    <div class="stage"><div class="app" id="v-despesa"></div></div>
+    <div class="caption" id="c-despesa"></div>
+  </section>
+
+  <!-- 3. Formulário de nova receita -->
+  <section class="screen" id="s-receita">
+    <div class="screen-head"><h2>3 · Formulário de nova receita</h2><div class="states" data-for="receita"></div></div>
+    <div class="stage"><div class="app" id="v-receita"></div></div>
+    <div class="caption" id="c-receita"></div>
+  </section>
+
+  <!-- 4. Erros -->
+  <section class="screen" id="s-erros">
+    <div class="screen-head"><h2>4 · Erros</h2><div class="states" data-for="erros"></div></div>
+    <div class="stage"><div class="app" id="v-erros"></div></div>
+    <div class="caption" id="c-erros"></div>
+  </section>
+
+  <!-- 5. Pergunta de duplicado -->
+  <section class="screen" id="s-dup">
+    <div class="screen-head"><h2>5 · Pergunta de duplicado</h2><div class="states" data-for="dup"></div></div>
+    <div class="stage"><div class="app" id="v-dup"></div></div>
+    <div class="caption" id="c-dup"></div>
+  </section>
+
+  <!-- 6. Após gravar / Lista do mês -->
+  <section class="screen" id="s-lista">
+    <div class="screen-head"><h2>6 · Após gravar e lista do mês</h2><div class="states" data-for="lista"></div></div>
+    <div class="stage"><div class="app" id="v-lista"></div></div>
+    <div class="caption" id="c-lista"></div>
+  </section>
+
+</main>
+
+<script>
+/* Só troca de estados e desenho a partir de dados fixos. Nenhuma validação real. */
+
+// Textos da spec ("Mensagens e textos"), literais
+var MSG = {
+  okDesp: "Despesa registrada.",
+  okRec: "Receita registrada.",
+  dup: "Já existe um lançamento igual registrado agora há pouco. Deseja registrar mesmo assim?",
+  VL01: "Informe o valor.",
+  VL02: "O valor deve ser maior que zero.",
+  VL03: "Use no máximo duas casas decimais.",
+  VL04: "Valor acima do permitido. Confira o número digitado.",
+  VL05: "Informe a data.",
+  VL06: "Data inválida.",
+  VL07: "A data não pode passar de 30 dias a partir de hoje.",
+  VL08: "A descrição deve ter pelo menos 3 caracteres.",
+  VL09: "A descrição deve ter no máximo 120 caracteres.",
+  VL10: "Escolha uma categoria.",
+  VL12: "Escolha a forma de pagamento.",
+  resp: "Escolha o responsável.",
+  obs: "A observação deve ter no máximo 500 caracteres."
+};
+
+// Categorias padrão (categories-001, seção 3.2), como na spec AC-07
+var CAT_DESP = ["Moradia","Contas da casa","Alimentação","Restaurantes","Transporte","Saúde","Educação","Lazer","Assinaturas","Vestuário","Presentes","Outras despesas"];
+var CAT_REC = ["Salário","Renda extra","Rendimentos","Outras receitas"];
+var RESP = ["Otto","Luana"];
+var FORMAS = ["Dinheiro","Débito","Pix"];
+
+var SRC = "resposta registrada em 2026-11-27 (request.md, Mensagens posteriores), item ";
+function cf(text, item){ return '<span class="cf" title="confirmed: ' + SRC + item + '">' + text + '</span>'; }
+function cfTag(item, what){ return '<span class="tag cf-t" title="' + SRC + item + '">confirmed · item ' + item + (what ? ': ' + what : '') + '</span>'; }
+
+function esc(s){ return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;"); }
+function fill(n, base){ var s = ""; while (s.length < n) s += base; return s.slice(0, n); }
+
+// "Selecione": confirmed, item 3 (o texto de opção não aceita sublinhado; a confirmação fica no título do campo)
+function options(list, sel){
+  var h = '<option value=""' + (sel ? '' : ' selected') + '>Selecione</option>';
+  list.forEach(function(o){ h += '<option' + (o === sel ? ' selected' : '') + '>' + esc(o) + '</option>'; });
+  return h;
+}
+
+function field(opts){
+  return '<div class="' + (opts.full ? 'full ' : '') + (opts.error ? 'has-error' : '') + '">' +
+    '<label class="lb">' + cf(opts.label, 3) + '</label>' + opts.html +
+    (opts.error ? '<div class="err">' + esc(opts.error) + '</div>' : '') + '</div>';
+}
+
+function form(kind, v, e, extra){
+  v = v || {}; e = e || {};
+  var cats = kind === "despesa" ? CAT_DESP : CAT_REC;
+  var title = kind === "despesa" ? "Nova despesa" : "Nova receita";
+  var h = '<div class="card"><h3 class="form-title">' + cf(title, 3) + '</h3><div class="grid">';
+  h += field({ label: "Valor", error: e.valor,
+    html: '<div class="money"><span class="cur">' + cf("R$", 7) + '</span><input class="ctl" inputmode="decimal" value="' + esc(v.valor || "") + '"></div>' });
+  h += field({ label: "Data", error: e.data,
+    html: '<input class="ctl" title="digitada como dd/mm/aaaa (confirmed: ' + SRC + '6)" value="' + esc(v.data === undefined ? "27/11/2026" : v.data) + '">' });
+  h += field({ label: "Descrição", full: true, error: e.descricao,
+    html: '<input class="ctl" value="' + esc(v.descricao || "") + '">' });
+  h += field({ label: "Categoria", error: e.categoria,
+    html: '<select class="ctl">' + options(cats, v.categoria) + '</select>' });
+  h += field({ label: "Responsável", error: e.responsavel,
+    html: '<select class="ctl">' + options(RESP, v.responsavel) + '</select>' });
+  if (kind === "despesa") {
+    h += field({ label: "Forma de pagamento", error: e.forma,
+      html: '<select class="ctl">' + options(FORMAS, v.forma) + '</select>' });
+  }
+  h += field({ label: "Observação (opcional)", full: true, error: e.observacao,
+    html: '<textarea class="ctl">' + esc(v.observacao || "") + '</textarea>' });
+  h += '</div>';
+  if (extra && extra.dup) {
+    h += '<div class="dup"><p>' + esc(MSG.dup) + '</p>' +
+         '<div class="toolbar"><button class="btn primary" type="button">' + cf("Registrar mesmo assim", 5) + '</button>' +
+         '<button class="btn ghost" type="button">' + cf("Voltar ao formulário", 5) + '</button>' +
+         cfTag(5, "caixa dentro do formulário") + '</div></div>';
+  } else {
+    h += '<div class="actions"><button class="btn primary" type="button">' + cf("Registrar", 3) + '</button>' +
+         '<button class="btn link" type="button" data-go="lista-abrir">' + cf("Voltar", 4) + '</button>' +
+         cfTag(4, '"Voltar" descarta o que foi digitado') + '</div>';
+  }
+  return h + '</div>';
+}
+
+function list(month, banner, rows, newIdx){
+  var h = '';
+  if (banner) h += '<div class="banner">' + esc(banner) + ' ' + cfTag(9, "fica até sair da lista ou começar outra ação") + '</div>';
+  h += '<div class="list-head"><h3>' + cf(month, 3) + '</h3>' +
+       '<div class="toolbar"><button class="btn primary" type="button" data-go="despesa">Nova despesa</button>' +
+       '<button class="btn ghost" type="button" data-go="receita">Nova receita</button>' + cfTag(1, "no topo da lista") + '</div></div>';
+  h += '<div class="card" style="padding:8px 8px 0"><table><thead><tr>' +
+       '<th>' + cf("Data", 3) + '</th><th>' + cf("Tipo", 3) + '</th><th>' + cf("Descrição", 3) + '</th>' +
+       '<th>' + cf("Categoria", 3) + '</th><th>' + cf("Responsável", 3) + '</th><th class="num">' + cf("Valor", 3) + '</th>' +
+       '</tr></thead><tbody>';
+  rows.forEach(function(r, i){
+    h += '<tr' + (i === newIdx ? ' class="new"' : '') + '><td>' + r[0] + '</td><td>' + r[1] + '</td><td>' + esc(r[2]) +
+         '</td><td>' + r[3] + '</td><td>' + r[4] + '</td><td class="num">' + r[5] + '</td></tr>';
+  });
+  h += '</tbody></table></div>';
+  if (newIdx !== undefined) h += '<p style="margin:8px 0 0"><span class="tag sg-t">suggestion: linha nova com fundo levemente laranja</span></p>';
+  return h;
+}
+
+// Dados fictícios
+var ROW_MERCADO = ["27/11/2026","Despesa","Mercado da semana","Alimentação","Luana","R$ 1.234,56"];
+var ROW_FARMACIA = ["27/11/2026","Despesa","Farmácia","Saúde","Otto","R$ 87,40"];
+var ROW_PADARIA = ["20/11/2026","Despesa","Padaria","Alimentação","Otto","R$ 50,00"];
+var ROW_SAL_NOV = ["05/11/2026","Receita","Salário de novembro","Salário","Otto","R$ 8.500,00"];
+var ROW_2010 = ["15/03/2010","Receita","Venda de bicicleta","Renda extra","Luana","R$ 300,00"];
+
+var DESC121 = fill(121, "Compra de material de construção para a reforma do banheiro ");
+var OBS501 = fill(501, "Observação longa de teste com texto repetido. ");
+
+var SCREENS = {
+  entrada: {
+    target: "v-entrada", caption: "c-entrada",
+    states: [
+      { name: "Ao abrir o app", caption: "O app abre na lista do mês atual (novembro de 2026), com \"Nova despesa\" e \"Nova receita\" no topo; sem mensagem de sucesso. Clicar leva ao formulário vazio. Confirmado pelo item 1. <b>AC:</b> AC-01, AC-03 (ponto de partida); ordem como no AC-35.",
+        render: function(){ return list("Novembro de 2026", null, [ROW_FARMACIA, ROW_PADARIA, ROW_SAL_NOV]); } },
+      { name: "Mês sem lançamentos", caption: "Lista vazia: só os cabeçalhos da tabela, sem texto nenhum (item 2). As ações continuam no topo. <b>AC:</b> nenhum AC da spec cobre este estado; ver o retorno do arquiteto.",
+        render: function(){ return list("Novembro de 2026", null, []); } }
+    ]
+  },
+  despesa: {
+    target: "v-despesa", caption: "c-despesa",
+    states: [
+      { name: "Vazio (ao abrir)", caption: "Formulário ao abrir: data vem com hoje (27/11/2026, horário de Brasília), digitada como dd/mm/aaaa (item 6); responsável vazio, em lista de seleção (item 3); categoria e forma vazias. Abra os campos para ver as opções: 12 categorias de despesa, Otto/Luana, Dinheiro/Débito/Pix (sem cartão). <b>AC:</b> AC-04, AC-05, AC-06, AC-07, AC-30.",
+        render: function(){ return form("despesa", {}); } },
+      { name: "Preenchido", caption: "Despesa do AC-01 pronta para confirmar. \"R$\" é só rótulo; o valor pode ser digitado com ou sem separador de milhar (\"1.234,56\" ou \"1234,56\") (item 7). <b>AC:</b> AC-01, AC-02 (forma escolhida).",
+        render: function(){ return form("despesa", { valor: "1.234,56", data: "27/11/2026", descricao: "Mercado da semana", categoria: "Alimentação", responsavel: "Luana", forma: "Pix" }); } }
+    ]
+  },
+  receita: {
+    target: "v-receita", caption: "c-receita",
+    states: [
+      { name: "Vazio (ao abrir)", caption: "Mesmos campos, sem forma de pagamento; categoria só com as 4 de receita; data com hoje; responsável vazio. <b>AC:</b> AC-03, AC-04, AC-05, AC-07.",
+        render: function(){ return form("receita", {}); } },
+      { name: "Preenchido", caption: "Receita do AC-03 pronta para confirmar. <b>AC:</b> AC-03.",
+        render: function(){ return form("receita", { valor: "8.500,00", data: "05/11/2026", descricao: "Salário de novembro", categoria: "Salário", responsavel: "Otto" }); } },
+      { name: "Erro: categoria vazia", caption: "Receita sem categoria; mensagem junto do campo, dados mantidos. <b>AC:</b> AC-19.",
+        render: function(){ return form("receita", { valor: "8.500,00", data: "05/11/2026", descricao: "Salário de novembro", responsavel: "Otto" }, { categoria: MSG.VL10 }); } }
+    ]
+  },
+  erros: {
+    target: "v-erros", caption: "c-erros",
+    states: [
+      { name: "Vários de uma vez", caption: "Exemplo exato do AC-25: quatro mensagens ao mesmo tempo, cada uma junto do seu campo, sem janela separada; \"ab\", 27/11/2026, \"Débito\" e \"teste\" continuam no formulário. <b>AC:</b> AC-25, AC-08, AC-17, AC-23.",
+        render: function(){ return form("despesa", { valor: "", data: "27/11/2026", descricao: "ab", forma: "Débito", observacao: "teste" },
+          { valor: MSG.VL01, descricao: MSG.VL08, categoria: MSG.VL10, responsavel: MSG.resp }); } },
+      { name: "Limites", caption: "Valor com 3 casas, data 28/12/2026, descrição de 121 caracteres, forma vazia e observação de 501 caracteres. <b>AC:</b> AC-11, AC-15, AC-18, AC-21, AC-24.",
+        render: function(){ return form("despesa", { valor: "10,555", data: "28/12/2026", descricao: DESC121, categoria: "Moradia", responsavel: "Otto", observacao: OBS501 },
+          { valor: MSG.VL03, data: MSG.VL07, descricao: MSG.VL09, forma: MSG.VL12, observacao: MSG.obs }); } },
+      { name: "Valor zero e data inválida", caption: "Valor \"0,00\" (o mesmo vale para \"-10,00\") e data 31/02/2026, digitada (item 6), por isso a VL-06 aparece já no navegador. <b>AC:</b> AC-09, AC-14.",
+        render: function(){ return form("despesa", { valor: "0,00", data: "31/02/2026", descricao: "Padaria", categoria: "Alimentação", responsavel: "Otto", forma: "Dinheiro" },
+          { valor: MSG.VL02, data: MSG.VL06 }); } },
+      { name: "Teto e data vazia", caption: "Valor \"1.000.000,01\" e data apagada. Espaços nas pontas da descrição (\"  ab  \") dão a mesma mensagem do AC-17, já mostrada no estado \"Vários de uma vez\". A VL-11 (AC-20) e a validação do servidor (AC-26) não têm tela: o formulário só oferece categorias do tipo certo. <b>AC:</b> AC-12, AC-13, AC-31.",
+        render: function(){ return form("despesa", { valor: "1.000.000,01", data: "", descricao: "Padaria", categoria: "Alimentação", responsavel: "Otto", forma: "Pix" },
+          { valor: MSG.VL04, data: MSG.VL05 }); } }
+    ]
+  },
+  dup: {
+    target: "v-dup", caption: "c-dup",
+    states: [
+      { name: "Pergunta", caption: "Às 10:01:59, mesma despesa das 10:00:00 (50,00, 27/11/2026, \"Padaria\", Otto). Nada gravado ainda; o texto do RL-12 aparece numa caixa dentro do formulário, com \"Registrar mesmo assim\" e \"Voltar ao formulário\" (item 5). <b>AC:</b> AC-27, AC-32.",
+        render: function(){ return form("despesa", { valor: "50,00", data: "27/11/2026", descricao: "Padaria", categoria: "Alimentação", responsavel: "Otto", forma: "Dinheiro" }, {}, { dup: true }); } },
+      { name: "Depois de voltar", caption: "O usuário escolheu \"Voltar ao formulário\": nada gravado, volta ao formulário com os dados digitados. <b>AC:</b> AC-28.",
+        render: function(){ return form("despesa", { valor: "50,00", data: "27/11/2026", descricao: "Padaria", categoria: "Alimentação", responsavel: "Otto", forma: "Dinheiro" }); } },
+      { name: "Depois de confirmar", caption: "O usuário escolheu \"Registrar mesmo assim\": segundo lançamento gravado, \"Despesa registrada.\" e lista do mês. <b>AC:</b> AC-27.",
+        render: function(){ return list("Novembro de 2026", MSG.okDesp, [
+          ["27/11/2026","Despesa","Padaria","Alimentação","Otto","R$ 50,00"],
+          ["27/11/2026","Despesa","Padaria","Alimentação","Otto","R$ 50,00"]], 0); } }
+    ]
+  },
+  lista: {
+    target: "v-lista", caption: "c-lista",
+    states: [
+      { name: "Após gravar despesa (ordem)", caption: "Depois de gravar \"Mercado da semana\" às 11:00: mensagem de sucesso, que fica até sair da lista ou começar outra ação (item 9), e lista de novembro de 2026; data mais recente primeiro, e na mesma data o último registrado primeiro (\"Farmácia\" das 09:00 acima de \"Padaria\" das 10:30, porque a data vem antes). Receita e despesa se distinguem só pela coluna Tipo (item 8). Sem visões Otto/Luana/Casal e sem filtros. <b>AC:</b> AC-01, AC-35, AC-33 (colunas e formato).",
+        render: function(){ return list("Novembro de 2026", MSG.okDesp, [ROW_MERCADO, ROW_FARMACIA, ROW_PADARIA, ROW_SAL_NOV], 0); } },
+      { name: "Após gravar despesa (só o mês)", caption: "Exemplo do AC-33: com \"Salário de outubro\" (05/10/2026) e \"Padaria\" (20/11/2026) já gravados, a lista de novembro mostra só dois lançamentos, nesta ordem. <b>AC:</b> AC-33.",
+        render: function(){ return list("Novembro de 2026", MSG.okDesp, [ROW_MERCADO, ROW_PADARIA], 0); } },
+      { name: "Após gravar receita em outro mês", caption: "Receita com data 15/03/2010: \"Receita registrada.\" e lista de março de 2010, sem nenhum lançamento de novembro de 2026. <b>AC:</b> AC-16, AC-34.",
+        render: function(){ return list("Março de 2010", MSG.okRec, [ROW_2010], 0); } }
+    ]
+  }
+};
+
+function show(key, idx){
+  var sc = SCREENS[key];
+  document.getElementById(sc.target).innerHTML = sc.states[idx].render();
+  document.getElementById(sc.caption).innerHTML = "<b>Mostra:</b> " + sc.states[idx].caption;
+  var bar = document.querySelector('.states[data-for="' + key + '"]');
+  Array.prototype.forEach.call(bar.children, function(b, i){ b.classList.toggle("on", i === idx); });
+}
+
+Object.keys(SCREENS).forEach(function(key){
+  var bar = document.querySelector('.states[data-for="' + key + '"]');
+  SCREENS[key].states.forEach(function(st, i){
+    var b = document.createElement("button"); b.type = "button"; b.textContent = st.name;
+    b.addEventListener("click", function(){ show(key, i); });
+    bar.appendChild(b);
+  });
+  show(key, 0);
+});
+
+// Navegação do protótipo: ações levam ao formulário vazio; "Voltar" leva à lista do mês ao abrir
+document.addEventListener("click", function(ev){
+  var t = ev.target.closest("[data-go]");
+  if (!t) return;
+  var key = t.getAttribute("data-go");
+  if (key === "lista-abrir") { show("entrada", 0); document.getElementById("s-entrada").scrollIntoView({ behavior: "smooth" }); return; }
+  show(key, 0);
+  document.getElementById("s-" + key).scrollIntoView({ behavior: "smooth" });
+});
+
+document.getElementById("toggle-marks").addEventListener("click", function(){
+  var hidden = document.body.classList.toggle("hide-marks");
+  this.textContent = hidden ? "Mostrar marcas" : "Ocultar marcas";
+});
+</script>
+</body>
+</html>
